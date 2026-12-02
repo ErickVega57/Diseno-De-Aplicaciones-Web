@@ -149,23 +149,23 @@ Protege las páginas privadas.
 
 ---
 
-## controllers/
+## servicio/
 
-Controladores del sistema.
+Lógica de negocio de la aplicación.
 
-### ProductoController.php
+### productosServicio.php
 
-Gestiona operaciones de productos.
+Gestiona las operaciones de productos y coordina el acceso al modelo.
 
 ---
 
-## models/
+## modelo/
 
 Modelos de acceso a datos.
 
-### Producto.php
+### productoModelo.php
 
-Representa los productos.
+Contiene las operaciones de acceso a datos de productos.
 
 ### Categoria.php
 
@@ -173,15 +173,25 @@ Representa las categorías.
 
 ---
 
-## api/
+## public/api/
 
 Endpoints para AJAX.
 
-### productos.php
+### index.php
 
-Devuelve y recibe JSON.
+Recibe las rutas de la API y carga el controlador del recurso solicitado.
+
+## controlador/
+
+### productosControlador.php
+
+Procesa las solicitudes HTTP de productos y responde con JSON.
 
 Permite al frontend interactuar con PHP usando fetch().
+
+## libs/
+
+Funciones compartidas de respuestas HTTP y validaciones.
 
 ---
 
