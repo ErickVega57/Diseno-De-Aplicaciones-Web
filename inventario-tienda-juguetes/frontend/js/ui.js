@@ -38,7 +38,16 @@ function crearCeldaImagen(imagenProducto, nombreProducto) {
     //imagen.height = 80;
     const div = document.createElement("div");
     div.className = "contenedorImagenProducto"
-    agregarImagenElemento(div, imagenProducto, "imagenProducto","",`Imagen de ${nombreProducto}`);
+    const imagen = agregarImagenElemento(
+        div,
+        imagenProducto,
+        "imagenProducto",
+        "",
+        `Imagen de ${nombreProducto}`
+    );
+    imagen.addEventListener("error", () => {
+        celda.textContent = "Sin imagen";
+    });
 
     //const imagen = celda.querySelectorAll("img");
     //imagen.addEventListener("error", () => {
@@ -82,6 +91,7 @@ function agregarImagenElemento(elemento, rutaImg, claseImg, idImg, alt=""){
     imagen.id = idImg;
     imagen.alt = alt;
     elemento.appendChild(imagen);
+    return imagen;
 }
 
 function crearFilaProducto(producto) {

@@ -1,0 +1,12 @@
+# Activa el motor de reescritura de URLs de Apache (mod_rewrite) en este directorio.
+RewriteEngine On
+
+# No reescribe si la URL solicitada apunta a un archivo existente en disco (por ejemplo, productos.php).
+RewriteCond %{REQUEST_FILENAME} !-f
+
+# No reescribe si la URL solicitada apunta a un directorio existente en disco.
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# [L] = última regla a evaluar en este ciclo; [QSA] = conserva query strings existentes.
+# Pasa cualquier ruta de la API a index.php para que php la divida y seleccione el recurso.
+RewriteRule ^(.*)$ index.php?ruta=$1 [L,QSA]
