@@ -7,6 +7,7 @@
     <title>Inventario de productos</title>
     <link rel="stylesheet" href="../css/global.css">
     <link rel="stylesheet" href="../css/inventario.css">
+    <link rel="stylesheet" href="../css/print.css" media="print">
 </head>
 <body>
     <header>
@@ -138,6 +139,10 @@
         </section>
     </main>
 
+    <div class="contenedorOpcionesExtra"> 
+        <button type="button" class="botonInventario" id="botonImprimirInventario" onclick="window.print()">Imprimir inventario</button>
+        <button type="button" class="botonInventario" id="botonDescargarLogs" id="botonDescargarLogs">Descargar logs</button>
+    </div>
     
     <script src="../js/api.js" defer></script>
     <script src="../js/sesion.js" defer></script>

@@ -140,6 +140,14 @@ select:focus{
     background-color: #f8fafc;
 }
 
+.contenedorOpcionesExtra {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+
 /* 
    MENSAJES
 */
@@ -174,7 +182,7 @@ select:focus{
 }
 
 /*
-    BOTONES(EDITAR | ELIMINAR | INVENTARIO(LIMPIAR | GUARDAR))
+    BOTONES(EDITAR | ELIMINAR | INVENTARIO(LIMPIAR | GUARDAR)| IMPRIMIR)
 */
 
 button {
@@ -211,6 +219,7 @@ button {
     border-radius: 8px;
 }
 
+
 #botonGuardarProducto{
     background-color: #2563eb;
 }
@@ -221,6 +230,30 @@ button {
     background-color: #64748b;
 }
 #botonLimpiarFormulario:hover{
+    background-color: #334155;
+}
+#botonImprimirInventario,
+#botonDescargarLogs {
+    flex: 0 0 auto;
+    width: fit-content;
+    margin: 0;
+    padding: 12px 20px;
+    border-radius: 8px;
+}
+
+#botonImprimirInventario {
+    background-color: #2563eb;
+}
+
+#botonImprimirInventario:hover {
+    background-color: #143694;
+}
+
+#botonDescargarLogs {
+    background-color: #64748b; /* Gris idéntico a 'Limpiar formulario' para diferenciarlos, o usa #2563eb si ambos los quieres azules */
+}
+
+#botonDescargarLogs:hover {
     background-color: #334155;
 }
 

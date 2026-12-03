@@ -1,0 +1,47 @@
+@media print {
+  /* Oculta elementos interactivos innecesarios en papel */
+  button,
+  input,
+  select,
+  textarea,
+  form,
+  nav,
+  .acciones,
+  .filtros,
+  .btn {
+    display: none !important;
+  }
+
+  /* Oculta la última columna de la tabla si es la de Editar/Eliminar */
+  table th:last-child,
+  table td:last-child {
+    display: none !important;
+  }
+
+  /* Ajusta colores y ancho para impresión limpia */
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 12pt;
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  th,
+  td {
+    border: 1px solid #000000 !important;
+    padding: 6px !important;
+    color: #000000 !important;
+  }
+
+  /* Evita cortar filas de productos a la mitad entre hojas */
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

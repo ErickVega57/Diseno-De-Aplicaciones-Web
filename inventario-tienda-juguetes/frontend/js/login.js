@@ -149,11 +149,9 @@ async function manejarEnvioLogin(evento) {
         }
         window.location.assign("inventario.html");
     } catch (error) {
-        const mensaje = error.status === 401
-            ? MENSAJE_CREDENCIALES_INVALIDAS
-            : error.status === 400
-                ? error.message
-                : MENSAJE_ERROR_CONEXION;
+        const mensaje = (error.status === 401 || error.status === 429 || error.status === 400)
+            ? (error.message || MENSAJE_CREDENCIALES_INVALIDAS)
+            : MENSAJE_ERROR_CONEXION;
         mostrarMensajeLogin(mensaje);
     } finally {
         elementosLogin.boton.disabled = false;
