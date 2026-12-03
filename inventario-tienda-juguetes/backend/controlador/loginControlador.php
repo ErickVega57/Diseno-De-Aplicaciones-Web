@@ -72,6 +72,17 @@ if (
     exit;
 }
 
+// 1. Verificar si la sesión está bloqueada ANTES de consultar la BD
+$estado_bloqueo = verificar_bloqueo_login();
+if ($estado_bloqueo["bloqueado"]) {
+    http_response_code(429);
+    echo json_encode([
+        "mensaje" => "Demasiados intentos fallidos. Intenta de nuevo en {$estado_bloqueo['segundos_restantes']} segundos.",
+        "autenticado" => false
+    ]);
+    exit;
+}
+
 $email = trim($email);
 require_once(dirname(__DIR__) . "/servicio/loginServicio.php");
 $respuesta = autenticar_usuario_por_correo($email, $contrasena);
@@ -82,17 +93,25 @@ if (($respuesta["error"] ?? "") === "db error") {
 }
 
 if (!$respuesta["ok"]) {
+    $fallo = registrar_intento_fallido_login(3, 60);
+
+    if ($fallo["bloqueado"]) {
+        http_response_code(429);
+        echo json_encode([
+            "mensaje" => "Has superado el límite de intentos. Bloqueado por {$fallo['segundos_restantes']} segundos.",
+            "autenticado" => false
+        ]);
+        exit;
+    }
+
     http_respuesta(HttpStatus::UNAUTHORIZED, [
-        "mensaje" => "Correo o contraseña incorrectos",
+        "mensaje" => "Correo o contraseña incorrectos. Te quedan {$fallo['intentos_restantes']} intento(s).",
         "autenticado" => false
     ]);
     exit;
 }
 
-if (!iniciar_sesion_segura()) {
-    http_respuesta_server_error("No se pudo iniciar la sesión");
-    exit;
-}
+limpiar_intentos_login();
 
 if (!session_regenerate_id(true)) {
     http_respuesta_server_error("No se pudo renovar el identificador de sesión");

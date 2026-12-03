@@ -33,6 +33,7 @@ function autenticar_usuario_por_correo($email, $contrasena){
         ];
     }
 
+    limpiar_intentos_login();
     return [
         "ok" => true
     ];

@@ -4,7 +4,8 @@ require_once(__DIR__ . "/variables.php");
 require_once(dirname(__DIR__) . "/libs/respuestaJson.php");
 
 mysqli_report(MYSQLI_REPORT_OFF);
-$conn = mysqli_connect($serividor, $usuario, $contrasena, $base_de_datos);
+// $conn = mysqli_connect($serividor, $usuario, $contrasena, $base_de_datos);
+$conn = mysqli_connect("localhost", "root", "", "tienda_juguetes");
 
 if(!$conn){
     error_log("No se pudo conectar a MySQL: " . mysqli_connect_error());
