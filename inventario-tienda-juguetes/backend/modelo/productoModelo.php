@@ -24,12 +24,22 @@ function consultar_pedido($conn, $id){
 
     mysqli_stmt_bind_result($stmt, $colId, $nombre, $precio, $stock, $nombre_imagen, $categoria);
 
-    if (!mysqli_stmt_fetch($stmt)) {
+    $resultado = mysqli_stmt_fetch($stmt);
+    if ($resultado === null) {
         mysqli_stmt_close($stmt);
         return [
             "ok" => false,
             "mensaje" => "Registro no encontrado",
             "error" => "no encontrado"
+        ];
+    }
+
+    if ($resultado === false) {
+        mysqli_stmt_close($stmt);
+        return [
+            "ok" => false,
+            "mensaje" => "Error al leer el resultado de la consulta",
+            "error" => "db error"
         ];
     }
 
@@ -128,6 +138,14 @@ function listar_todos($conn){
     $sql = "CALL sp_listar_todos_productos()";
 
     $result = mysqli_query($conn, $sql);
+    if (!$result) {
+        return [
+            "ok" => false,
+            "mensaje" => "No se pudieron consultar los productos",
+            "error" => "db error"
+        ];
+    }
+
     $productos = [];
 
     while ($producto = mysqli_fetch_assoc($result)) {
@@ -151,6 +169,14 @@ function listar_disponibles($conn){
     $sql = "CALL sp_listar_productos_disponibles()";
 
     $result = mysqli_query($conn, $sql);
+    if (!$result) {
+        return [
+            "ok" => false,
+            "mensaje" => "No se pudieron consultar los productos disponibles",
+            "error" => "db error"
+        ];
+    }
+
     $productos = [];
 
     while ($producto = mysqli_fetch_assoc($result)) {
@@ -193,44 +219,61 @@ function actualizar_producto($conn, $id, $nombre, $precio, $stock, $nombre_image
         $categoria
     );
 
-    $ejecutado = mysqli_stmt_execute($stmt);
-    $filasAfectadas = mysqli_stmt_affected_rows($stmt);
-
-    if ($ejecutado && $filasAfectadas > 0) {
-
-        $producto = [
-            "id" => $id,
-            "nombre" => $nombre,
-            "precio" => $precio,
-            "stock" => $stock,
-            "nombre_imagen" => $nombre_imagen,
-            "categoria" => $categoria
-        ];
-
-        $respuesta = [
-            "ok" => true,
-            "mensaje" => "Producto actualizado correctamente",
-            "producto" => $producto
-        ];
-
+    if (!mysqli_stmt_execute($stmt)) {
         mysqli_stmt_close($stmt);
         mysqli_close($conn);
-
-        return $respuesta;
+        return [
+            "ok" => false,
+            "mensaje" => "No se ha podido actualizar el producto",
+            "error" => "db error"
+        ];
     }
 
-    if($ejecutado && $filasAfectadas === 0){
+    mysqli_stmt_bind_result($stmt, $filasAfectadas);
+    if (mysqli_stmt_fetch($stmt) !== true) {
         mysqli_stmt_close($stmt);
-        $existente = consultar_pedido($conn, $id);
-        if ($existente["ok"]) {
-            mysqli_close($conn);
-            return [
-                "ok" => true,
-                "mensaje" => "Producto actualizado correctamente",
-                "producto" => $existente["producto"]
-            ];
-        }
+        mysqli_close($conn);
+        return [
+            "ok" => false,
+            "mensaje" => "No se pudo confirmar la actualización",
+            "error" => "db error"
+        ];
+    }
 
+    mysqli_stmt_free_result($stmt);
+    if (!mysqli_stmt_next_result($stmt)) {
+        mysqli_stmt_close($stmt);
+        mysqli_close($conn);
+        return [
+            "ok" => false,
+            "mensaje" => "No se recibió el producto actualizado",
+            "error" => "db error"
+        ];
+    }
+
+    mysqli_stmt_bind_result(
+        $stmt,
+        $idActualizado,
+        $nombreActualizado,
+        $precioActualizado,
+        $stockActualizado,
+        $imagenActualizada,
+        $categoriaActualizada
+    );
+    $resultadoProducto = mysqli_stmt_fetch($stmt);
+
+    if ($resultadoProducto === false) {
+        mysqli_stmt_close($stmt);
+        mysqli_close($conn);
+        return [
+            "ok" => false,
+            "mensaje" => "No se pudo leer el producto actualizado",
+            "error" => "db error"
+        ];
+    }
+
+    if ($resultadoProducto === null) {
+        mysqli_stmt_close($stmt);
         mysqli_close($conn);
         return [
             "ok" => false,
@@ -243,9 +286,16 @@ function actualizar_producto($conn, $id, $nombre, $precio, $stock, $nombre_image
     mysqli_close($conn);
 
     return [
-        "ok" => false,
-        "mensaje" => "No se ha podido actualizar el producto",
-        "error" => "db error"
+        "ok" => true,
+        "mensaje" => "Producto actualizado correctamente",
+        "producto" => [
+            "id" => (int) $idActualizado,
+            "nombre" => $nombreActualizado,
+            "precio" => (float) $precioActualizado,
+            "stock" => (int) $stockActualizado,
+            "nombre_imagen" => $imagenActualizada,
+            "categoria" => $categoriaActualizada
+        ]
     ];
 }
 
@@ -268,12 +318,32 @@ function eliminar_producto($conn, $id){
     );
 
     $ejecutado = mysqli_stmt_execute($stmt);
-    $filasAfectadas = mysqli_stmt_affected_rows($stmt);
+    if (!$ejecutado) {
+        mysqli_stmt_close($stmt);
+        mysqli_close($conn);
+        return [
+            "ok" => false,
+            "mensaje" => "No se ha podido eliminar el producto",
+            "error" => "db error"
+        ];
+    }
 
-    if ($ejecutado && $filasAfectadas > 0) {
+    mysqli_stmt_bind_result($stmt, $filasAfectadas, $idEliminado);
+    $resultado = mysqli_stmt_fetch($stmt);
+    if ($resultado !== true) {
+        mysqli_stmt_close($stmt);
+        mysqli_close($conn);
+        return [
+            "ok" => false,
+            "mensaje" => "No se pudo confirmar la eliminación",
+            "error" => "db error"
+        ];
+    }
+
+    if ($filasAfectadas > 0) {
 
         $respuesta = [
-            "id" => $id,
+            "id" => (int) $idEliminado,
         ];
 
         $respuesta = [
@@ -288,7 +358,7 @@ function eliminar_producto($conn, $id){
         return $respuesta;
     }
       
-    if($ejecutado && $filasAfectadas === 0){
+    if ($filasAfectadas === 0) {
         mysqli_stmt_close($stmt);
         mysqli_close($conn);
         return [

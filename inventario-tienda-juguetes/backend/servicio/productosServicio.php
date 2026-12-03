@@ -7,8 +7,8 @@ require_once(dirname(__DIR__) . "/config/conexion.php");
 require_once(dirname(__DIR__) . "/modelo/productoModelo.php");
 
 // Utilidades
-include(dirname(__DIR__) . "/libs/respuestaJson.php");
-include(dirname(__DIR__) . "/libs/validaciones.php");
+require_once(dirname(__DIR__) . "/libs/respuestaJson.php");
+require_once(dirname(__DIR__) . "/libs/validaciones.php");
 
 function manejar_consultar_producto($body){
     global $conn;
@@ -220,7 +220,7 @@ function producto_formato_api(array $producto) {
         "nombre" => (string) ($producto["nombre"] ?? ""),
         "precio" => (float) ($producto["precio"] ?? 0),
         "stock" => (int) ($producto["stock"] ?? 0),
-        "nombreImagen" => (string) ($producto["nombreImagen"] ?? ""),
+        "nombreImagen" => (string) ($producto["nombre_imagen"] ?? $producto["nombreImagen"] ?? ""),
         "categoria" => (string) ($producto["categoria"] ?? "")
     ];
 }

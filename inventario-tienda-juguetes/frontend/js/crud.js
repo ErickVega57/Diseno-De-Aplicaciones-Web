@@ -1,33 +1,5 @@
-const PRODUCTOS_INICIALES = [
-    {
-        idProducto: 1,
-        nombreProducto: "Auto de carreras",
-        precioProducto: 399.90,
-        stockProducto: 15,
-        categoriaProducto: "Vehiculos",
-        imagenProducto: ""
-    },
-    {
-        idProducto: 2,
-        nombreProducto: "Oso de peluche",
-        precioProducto: 299.00,
-        stockProducto: 20,
-        categoriaProducto: "Peluches",
-        imagenProducto: ""
-    },
-    {
-        idProducto: 3,
-        nombreProducto: "Lego Classic",
-        precioProducto: 499.90,
-        stockProducto: 8,
-        categoriaProducto: "Construccion",
-        imagenProducto: ""
-    }
-];
-
 const estadoInventario = {
-    productos: [],
-    idProductoEditando: undefined
+    productos: []
 };
 
 let elementosInventario;
@@ -41,29 +13,13 @@ function obtenerElementosInventario() {
         inputStockProducto: document.querySelector("#inputStockProducto"),
         inputCategoriaProducto: document.querySelector("#inputCategoriaProducto"),
         inputImagenProducto: document.querySelector("#inputImagenProducto"),
+        textoNombreArchivo: document.querySelector("#textoNombreArchivo"),
         inputBusquedaProducto: document.querySelector("#inputBusquedaProducto"),
         cuerpoTablaProductos: document.querySelector("#cuerpoTablaProductos"),
         mensajeFormularioProducto: document.querySelector("#mensajeFormularioProducto"),
-        mensajeListaProductos: document.querySelector("#mensajeListaProductos")
+        mensajeListaProductos: document.querySelector("#mensajeListaProductos"),
+        botonGuardarProducto: document.querySelector("#botonGuardarProducto")
     };
-}
-
-function copiarProductosIniciales() {
-    return PRODUCTOS_INICIALES.map((producto) => ({ ...producto }));
-}
-
-function cargarProductos() {
-    if (!window.almacenProductos.existe()) {
-        estadoInventario.productos = copiarProductosIniciales();
-        window.almacenProductos.guardar(estadoInventario.productos);
-        return;
-    }
-
-    estadoInventario.productos = window.almacenProductos.obtener();
-}
-
-function guardarProductos() {
-    window.almacenProductos.guardar(estadoInventario.productos);
 }
 
 function obtenerProductoPorId(idProducto) {
@@ -72,70 +28,55 @@ function obtenerProductoPorId(idProducto) {
     );
 }
 
-function obtenerSiguienteIdProducto() {
-    return estadoInventario.productos.reduce(
-        (idMayor, producto) => Math.max(idMayor, producto.idProducto),
-        0
-    ) + 1;
-}
-
-function obtenerDatosFormulario() {
-    return {
-        idProducto: Number(elementosInventario.inputIdProducto.value),
-        nombreProducto: elementosInventario.inputNombreProducto.value.trim(),
-        precioProducto: Number(elementosInventario.inputPrecioProducto.value),
-        stockProducto: Number(elementosInventario.inputStockProducto.value),
-        categoriaProducto: elementosInventario.inputCategoriaProducto.value.trim(),
-        imagenProducto: elementosInventario.inputImagenProducto.value.trim()
-    };
-}
-
 function mostrarProductos() {
     const textoBusqueda = elementosInventario.inputBusquedaProducto.value
         .trim()
         .toLocaleLowerCase();
-
-    const productosFiltrados = estadoInventario.productos.filter((producto) => {
-        const nombreProducto = producto.nombreProducto.toLocaleLowerCase();
-        const categoriaProducto = producto.categoriaProducto.toLocaleLowerCase();
-
-        return nombreProducto.includes(textoBusqueda)
-            || categoriaProducto.includes(textoBusqueda);
-    });
+    const productosFiltrados = estadoInventario.productos.filter((producto) => (
+        producto.nombreProducto.toLocaleLowerCase().includes(textoBusqueda)
+        || producto.categoriaProducto.toLocaleLowerCase().includes(textoBusqueda)
+    ));
 
     window.interfazInventario.mostrarTablaProductos(
         elementosInventario.cuerpoTablaProductos,
         productosFiltrados
     );
 
-    const mensajeProductos = textoBusqueda.length > 0
+    const cantidadProductos = textoBusqueda.length > 0
         ? `${productosFiltrados.length} producto(s) encontrado(s).`
         : `${estadoInventario.productos.length} producto(s) registrado(s).`;
-
     window.interfazInventario.mostrarMensaje(
         elementosInventario.mensajeListaProductos,
-        mensajeProductos
+        cantidadProductos
     );
 }
 
-function guardarNuevoProducto(producto) {
-    producto.idProducto = obtenerSiguienteIdProducto();
-    estadoInventario.productos.push(producto);
+async function cargarProductos() {
+    estadoInventario.productos = await window.servicioProductos.cargar();
+    mostrarProductos();
 }
 
-function actualizarProducto(producto) {
-    const indiceProducto = estadoInventario.productos.findIndex(
-        (productoAlmacenado) => productoAlmacenado.idProducto === producto.idProducto
-    );
-
-    if (indiceProducto === -1) {
-        throw new Error("No se encontro el producto que se desea actualizar.");
-    }
-
-    estadoInventario.productos[indiceProducto] = producto;
+function obtenerDatosFormulario() {
+    return {
+        nombreProducto: elementosInventario.inputNombreProducto.value.trim(),
+        precioProducto: Number(elementosInventario.inputPrecioProducto.value),
+        stockProducto: Number(elementosInventario.inputStockProducto.value),
+        categoriaProducto: elementosInventario.inputCategoriaProducto.value.trim(),
+        imagenProducto: ""
+    };
 }
 
-function guardarProducto(evento) {
+function crearDatosProductoAPI(producto, nombreImagen) {
+    return {
+        nombre: producto.nombreProducto,
+        precio: producto.precioProducto,
+        stock: producto.stockProducto,
+        nombreImagen,
+        categoria: producto.categoriaProducto
+    };
+}
+
+async function guardarProducto(evento) {
     evento.preventDefault();
     window.interfazInventario.limpiarMensaje(
         elementosInventario.mensajeFormularioProducto
@@ -152,27 +93,78 @@ function guardarProducto(evento) {
         return;
     }
 
-    try {
-        if (estadoInventario.idProductoEditando === undefined) {
-            guardarNuevoProducto(producto);
-        } else {
-            producto.idProducto = estadoInventario.idProductoEditando;
-            actualizarProducto(producto);
-        }
+    const idProducto = elementosInventario.inputIdProducto.value === ""
+        ? null
+        : Number(elementosInventario.inputIdProducto.value);
+    const productoExistente = idProducto === null
+        ? null
+        : obtenerProductoPorId(idProducto);
+    const archivo = elementosInventario.inputImagenProducto.files[0] || null;
 
-        guardarProductos();
-        estadoInventario.idProductoEditando = undefined;
-        window.interfazInventario.limpiarFormularioProducto(elementosInventario);
+    if (idProducto !== null && productoExistente === undefined) {
         window.interfazInventario.mostrarMensaje(
             elementosInventario.mensajeFormularioProducto,
-            "Producto guardado correctamente."
+            "No se encontró el producto que se desea actualizar."
         );
-        mostrarProductos();
+        return;
+    }
+
+    elementosInventario.botonGuardarProducto.disabled = true;
+
+    try {
+        const datosAPI = crearDatosProductoAPI(
+            producto,
+            productoExistente ? productoExistente.nombreImagen : "SinImagen.png"
+        );
+
+        if (idProducto === null) {
+            await window.apiInventario.crearProductoConImagen(datosAPI, archivo);
+        } else {
+            await window.apiInventario.actualizarProductoConImagen(
+                idProducto,
+                datosAPI,
+                archivo
+            );
+        }
+
+        window.interfazInventario.limpiarFormularioProducto(elementosInventario);
+        await cargarProductos();
+        window.interfazInventario.mostrarMensaje(
+            elementosInventario.mensajeFormularioProducto,
+            idProducto === null
+                ? "Producto guardado correctamente."
+                : "Producto actualizado correctamente."
+        );
     } catch (error) {
+        if (error.status === 401) {
+            window.location.assign("login.html");
+            return;
+        }
+
+        const idParcial = error.productoCreadoId || error.productoActualizadoId;
+        if (idParcial) {
+            try {
+                await cargarProductos();
+            } catch (errorCarga) {
+                window.interfazInventario.mostrarMensaje(
+                    elementosInventario.mensajeListaProductos,
+                    `No fue posible actualizar la lista: ${errorCarga.message}`
+                );
+            }
+
+            window.interfazInventario.mostrarMensaje(
+                elementosInventario.mensajeFormularioProducto,
+                `El producto se guardó, pero no se pudo subir su imagen: ${error.message}`
+            );
+            return;
+        }
+
         window.interfazInventario.mostrarMensaje(
             elementosInventario.mensajeFormularioProducto,
             `No fue posible guardar el producto: ${error.message}`
         );
+    } finally {
+        elementosInventario.botonGuardarProducto.disabled = false;
     }
 }
 
@@ -182,16 +174,16 @@ function editarProducto(idProducto) {
     if (producto === undefined) {
         window.interfazInventario.mostrarMensaje(
             elementosInventario.mensajeListaProductos,
-            "No se encontro el producto seleccionado."
+            "No se encontró el producto seleccionado."
         );
         return;
     }
 
-    estadoInventario.idProductoEditando = idProducto;
     window.interfazInventario.rellenarFormularioProducto(
         elementosInventario,
         producto
     );
+    elementosInventario.botonGuardarProducto.textContent = "Guardar cambios";
     window.interfazInventario.mostrarMensaje(
         elementosInventario.mensajeFormularioProducto,
         "Editando producto. Modifica los datos y guarda los cambios."
@@ -199,41 +191,41 @@ function editarProducto(idProducto) {
     elementosInventario.inputNombreProducto.focus();
 }
 
-function eliminarProducto(idProducto) {
+async function eliminarProducto(idProducto, boton) {
     const producto = obtenerProductoPorId(idProducto);
 
     if (producto === undefined) {
         window.interfazInventario.mostrarMensaje(
             elementosInventario.mensajeListaProductos,
-            "No se encontro el producto seleccionado."
+            "No se encontró el producto seleccionado."
         );
         return;
     }
 
-    const confirmarEliminacion = window.confirm(
-        `¿Deseas eliminar el producto "${producto.nombreProducto}"?`
-    );
-
-    if (!confirmarEliminacion) {
+    if (!window.confirm(`¿Deseas eliminar el producto "${producto.nombreProducto}"?`)) {
         return;
     }
 
-    estadoInventario.productos = estadoInventario.productos.filter(
-        (productoAlmacenado) => productoAlmacenado.idProducto !== idProducto
-    );
-
+    boton.disabled = true;
     try {
-        guardarProductos();
-        mostrarProductos();
+        await window.apiInventario.eliminarProducto(idProducto);
+        await cargarProductos();
         window.interfazInventario.mostrarMensaje(
             elementosInventario.mensajeListaProductos,
             "Producto eliminado correctamente."
         );
     } catch (error) {
+        if (error.status === 401) {
+            window.location.assign("login.html");
+            return;
+        }
+
         window.interfazInventario.mostrarMensaje(
             elementosInventario.mensajeListaProductos,
             `No fue posible eliminar el producto: ${error.message}`
         );
+    } finally {
+        boton.disabled = false;
     }
 }
 
@@ -248,43 +240,61 @@ function manejarAccionProducto(evento) {
 
     if (botonAccion.dataset.accion === "editar") {
         editarProducto(idProducto);
-        return;
-    }
-
-    if (botonAccion.dataset.accion === "eliminar") {
-        eliminarProducto(idProducto);
+    } else if (botonAccion.dataset.accion === "eliminar") {
+        eliminarProducto(idProducto, botonAccion);
     }
 }
 
 function cancelarEdicion() {
-    estadoInventario.idProductoEditando = undefined;
+    elementosInventario.inputIdProducto.value = "";
+    elementosInventario.botonGuardarProducto.textContent = "Guardar producto";
+    elementosInventario.textoNombreArchivo.textContent = "Ningún archivo seleccionado";
     window.interfazInventario.limpiarMensaje(
         elementosInventario.mensajeFormularioProducto
     );
 }
 
-function iniciarInventario() {
-    if (!window.gestionSesionDemo.existe()) {
-        window.location.assign("login.html");
-        return;
-    }
-
+async function iniciarInventario() {
     elementosInventario = obtenerElementosInventario();
 
     try {
-        cargarProductos();
-        mostrarProductos();
+        const sesion = await window.apiInventario.verificarSesion();
+        if (sesion.autenticado !== true) {
+            window.location.assign("login.html");
+            return;
+        }
     } catch (error) {
         window.interfazInventario.mostrarMensaje(
             elementosInventario.mensajeListaProductos,
-            `No fue posible cargar el inventario: ${error.message}`
+            `No fue posible verificar la sesión: ${error.message}`
         );
+        return;
     }
 
     elementosInventario.formularioProducto.addEventListener("submit", guardarProducto);
     elementosInventario.formularioProducto.addEventListener("reset", cancelarEdicion);
     elementosInventario.inputBusquedaProducto.addEventListener("input", mostrarProductos);
+    elementosInventario.inputImagenProducto.addEventListener("change", () => {
+        const archivo = elementosInventario.inputImagenProducto.files[0];
+        elementosInventario.textoNombreArchivo.textContent = archivo
+            ? archivo.name
+            : "Ningún archivo seleccionado";
+    });
     elementosInventario.cuerpoTablaProductos.addEventListener("click", manejarAccionProducto);
+
+    try {
+        await cargarProductos();
+    } catch (error) {
+        if (error.status === 401) {
+            window.location.assign("login.html");
+            return;
+        }
+
+        window.interfazInventario.mostrarMensaje(
+            elementosInventario.mensajeListaProductos,
+            `No fue posible cargar los productos: ${error.message}`
+        );
+    }
 }
 
 document.addEventListener("DOMContentLoaded", iniciarInventario);
