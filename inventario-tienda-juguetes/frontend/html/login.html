@@ -22,13 +22,13 @@
 
             <form id="formularioLogin" class="formularioLogin" novalidate>
                 <div class="campo">
-                    <label for="inputUsuario">Usuario</label>
+                    <label for="inputUsuario">Correo electrónico</label>
                     <input
-                        type="text"
+                        type="email"
                         id="inputUsuario"
-                        name="usuario"
-                        maxlength="100"
-                        placeholder="Ej. Valeria"
+                        name="correo"
+                        maxlength="255"
+                        placeholder="Ej. usuario@correo.com"
                         autocomplete="username"
                         aria-describedby="mensajeLogin"
                         required
@@ -95,7 +95,7 @@
         </section>
     </main>
 
-    <script src="../js/sesion.js"></script>
-    <script src="../js/login.js"></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/login.js" defer></script>
 </body>
 </html>

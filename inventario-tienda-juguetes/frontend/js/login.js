@@ -1,9 +1,8 @@
-const RUTA_AUTENTICACION = "../../backend/auth/login.php";
 const CLAVE_USUARIO_RECORDADO = "usuarioRecordado";
-const MODO_DEMO_LOGIN = true;
-const LONGITUD_MAXIMA_CREDENCIAL = 100;
-const MENSAJE_CREDENCIALES_INVALIDAS = "No fue posible iniciar sesion con los datos proporcionados.";
-const MENSAJE_ERROR_CONEXION = "No fue posible comunicarse con el servicio de inicio de sesion.";
+const LONGITUD_MAXIMA_CORREO = 255;
+const LONGITUD_MAXIMA_CONTRASENA = 100;
+const MENSAJE_CREDENCIALES_INVALIDAS = "No fue posible iniciar sesión con los datos proporcionados.";
+const MENSAJE_ERROR_CONEXION = "No fue posible comunicarse con el servicio de inicio de sesión.";
 
 let elementosLogin;
 
@@ -33,7 +32,7 @@ function limpiarMensajeLogin() {
 
 function obtenerDatosLogin() {
     return {
-        usuario: elementosLogin.usuario.value.trim(),
+        email: elementosLogin.usuario.value.trim(),
         contrasena: elementosLogin.contrasena.value
     };
 }
@@ -41,32 +40,34 @@ function obtenerDatosLogin() {
 function validarDatosLogin(datosLogin) {
     const errores = [];
 
-    if (datosLogin.usuario.length === 0) {
-        errores.push("El usuario es obligatorio.");
+    if (datosLogin.email.length === 0) {
+        errores.push("El correo electrónico es obligatorio.");
+    } else if (!elementosLogin.usuario.validity.valid) {
+        errores.push("Ingresa un correo electrónico válido.");
     }
 
     if (datosLogin.contrasena.length === 0) {
         errores.push("La contraseña es obligatoria.");
     }
 
-    if (datosLogin.usuario.length > LONGITUD_MAXIMA_CREDENCIAL) {
-        errores.push("El usuario excede la longitud permitida.");
+    if (datosLogin.email.length > LONGITUD_MAXIMA_CORREO) {
+        errores.push("El correo electrónico excede la longitud permitida.");
     }
 
-    if (datosLogin.contrasena.length > LONGITUD_MAXIMA_CREDENCIAL) {
+    if (datosLogin.contrasena.length > LONGITUD_MAXIMA_CONTRASENA) {
         errores.push("La contraseña excede la longitud permitida.");
     }
 
     return errores;
 }
 
-function guardarUsuarioRecordado(usuario) {
+function guardarUsuarioRecordado(email) {
     if (!elementosLogin.recordarUsuario.checked) {
         window.localStorage.removeItem(CLAVE_USUARIO_RECORDADO);
         return;
     }
 
-    window.localStorage.setItem(CLAVE_USUARIO_RECORDADO, usuario);
+    window.localStorage.setItem(CLAVE_USUARIO_RECORDADO, email);
 }
 
 function cargarUsuarioRecordado() {
@@ -114,36 +115,6 @@ function alternarVisibilidadContrasena() {
     );
 }
 
-async function autenticarUsuario(datosLogin) {
-    if (MODO_DEMO_LOGIN) {
-        return autenticarUsuarioDemo(datosLogin);
-    }
-
-    const respuesta = await fetch(RUTA_AUTENTICACION, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-        },
-        body: JSON.stringify(datosLogin)
-    });
-
-    let resultado;
-
-    try {
-        resultado = await respuesta.json();
-    } catch (error) {
-        throw new Error("La respuesta del servidor no tiene un formato valido.");
-    }
-
-    if (!respuesta.ok || resultado.autenticado !== true) {
-        throw new Error(MENSAJE_CREDENCIALES_INVALIDAS);
-    }
-
-    return resultado;
-}
-
 async function manejarEnvioLogin(evento) {
     evento.preventDefault();
     limpiarMensajeLogin();
@@ -157,20 +128,36 @@ async function manejarEnvioLogin(evento) {
     }
 
     elementosLogin.boton.disabled = true;
+    elementosLogin.formulario.setAttribute("aria-busy", "true");
 
     try {
-        await autenticarUsuario(datosLogin);
-        guardarUsuarioRecordado(datosLogin.usuario);
+        await window.apiInventario.iniciarSesion(
+            datosLogin.email,
+            datosLogin.contrasena
+        );
+        try {
+            guardarUsuarioRecordado(datosLogin.email);
+        } catch (error) {
+            mostrarMensajeLogin(
+                "Inicio de sesión correcto, pero no se pudo recordar el correo.",
+                false
+            );
+        }
         elementosLogin.contrasena.value = "";
-        mostrarMensajeLogin("Inicio de sesion correcto. Redirigiendo...", false);
+        if (elementosLogin.mensaje.textContent === "") {
+            mostrarMensajeLogin("Inicio de sesión correcto. Redirigiendo...", false);
+        }
         window.location.assign("inventario.html");
     } catch (error) {
-        const mensaje = error.message === MENSAJE_CREDENCIALES_INVALIDAS
-            ? error.message
-            : MENSAJE_ERROR_CONEXION;
+        const mensaje = error.status === 401
+            ? MENSAJE_CREDENCIALES_INVALIDAS
+            : error.status === 400
+                ? error.message
+                : MENSAJE_ERROR_CONEXION;
         mostrarMensajeLogin(mensaje);
     } finally {
         elementosLogin.boton.disabled = false;
+        elementosLogin.formulario.removeAttribute("aria-busy");
     }
 }
 
@@ -185,27 +172,3 @@ function iniciarLogin() {
 }
 
 document.addEventListener("DOMContentLoaded", iniciarLogin);
-
-/*
- * Esta autenticacion demo se eliminara cuando exista una comprobacion real
- * en el backend.
- */
-
-const CREDENCIALES_ADMIN_PRUEBA = Object.freeze({
-    usuario: "admin",
-    contrasena: "admin"
-});
-
-async function autenticarUsuarioDemo(datosLogin) {
-    const credencialesValidas = datosLogin.usuario === CREDENCIALES_ADMIN_PRUEBA.usuario
-        && datosLogin.contrasena === CREDENCIALES_ADMIN_PRUEBA.contrasena;
-
-    if (!credencialesValidas) {
-        throw new Error(MENSAJE_CREDENCIALES_INVALIDAS);
-    }
-
-    window.gestionSesionDemo.crear();
-    return {
-        autenticado: true
-    };
-}

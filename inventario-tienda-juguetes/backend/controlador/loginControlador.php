@@ -1,16 +1,37 @@
 <?php
 header("Content-Type: application/json; charset=utf-8");
+header("Cache-Control: no-store");
 
 require_once(dirname(__DIR__) . "/config/variables.php");
-require_once(dirname(__DIR__) . "/config/funciones.php");
 require_once(dirname(__DIR__) . "/libs/respuestaJson.php");
-require_once(dirname(__DIR__) . "/servicio/loginServicio.php");
 require_once(dirname(__DIR__) . "/auth/sesion.php");
 
-$metodo = $_SERVER["REQUEST_METHOD"];
+$metodo = $_SERVER["REQUEST_METHOD"] ?? "";
+
+if ($metodo === "GET") {
+    if (!iniciar_sesion_segura()) {
+        http_respuesta_server_error("No se pudo iniciar la sesión");
+        exit;
+    }
+
+    http_respuesta(HttpStatus::OK, [
+        "csrfToken" => obtener_token_csrf()
+    ]);
+    exit;
+}
 
 if ($metodo !== "POST") {
     http_respuesta(HttpStatus::METHOD_NOT_ALLOWED, ["mensaje" => "Método no permitido"]);
+    exit;
+}
+
+if (!iniciar_sesion_segura()) {
+    http_respuesta_server_error("No se pudo iniciar la sesión");
+    exit;
+}
+
+if (!validar_token_csrf()) {
+    http_respuesta(HttpStatus::FORBIDDEN, ["mensaje" => "La solicitud no es válida"]);
     exit;
 }
 
@@ -35,6 +56,24 @@ if (json_last_error() !== JSON_ERROR_NONE || !is_object($datos_recibidos)) {
 $datos_recibidos = get_object_vars($datos_recibidos);
 $email = isset($datos_recibidos["email"]) ? $datos_recibidos["email"] : "";
 $contrasena = isset($datos_recibidos["contrasena"]) ? $datos_recibidos["contrasena"] : "";
+
+if (
+    !is_string($email)
+    || trim($email) === ""
+    || strlen($email) > 255
+    || filter_var(trim($email), FILTER_VALIDATE_EMAIL) === false
+    || !is_string($contrasena)
+    || $contrasena === ""
+    || strlen($contrasena) > 100
+) {
+    http_respuesta(HttpStatus::CLIENT_ERROR, [
+        "mensaje" => "El correo o la contraseña no tienen un formato válido"
+    ]);
+    exit;
+}
+
+$email = trim($email);
+require_once(dirname(__DIR__) . "/servicio/loginServicio.php");
 $respuesta = autenticar_usuario_por_correo($email, $contrasena);
 
 if (($respuesta["error"] ?? "") === "db error") {
@@ -61,6 +100,7 @@ if (!session_regenerate_id(true)) {
 }
 
 $_SESSION["valido"] = true;
+obtener_token_csrf();
 
 http_respuesta(HttpStatus::OK, [
     "mensaje" => "Inicio de sesión correcto",
