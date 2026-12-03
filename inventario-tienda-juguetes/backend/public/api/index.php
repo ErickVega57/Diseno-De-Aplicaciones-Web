@@ -1,7 +1,7 @@
 <?php
 
-require_once(dirname(__DIR__) . "../../config/variables.php");
-require_once(dirname(__DIR__) . "../../config/funciones.php");
+require_once(dirname(__DIR__, 2) . "/config/variables.php");
+require_once(dirname(__DIR__, 2) . "/config/funciones.php");
 
 $metodo = isset($_SERVER["REQUEST_METHOD"]) ? $_SERVER["REQUEST_METHOD"] : "";
 $ruta = isset($_GET[$parametro_ruta]) ? $_GET[$parametro_ruta] : "";
@@ -17,7 +17,7 @@ if (isset($recurso) && in_array($recurso, $recursos_permitidos, true)) {
 }
 
 if (!isset($controlador_archivo) || !is_file($controlador_archivo)) {
-    require_once(dirname(__DIR__) . "../../libs/respuestaJson.php");
+    require_once(dirname(__DIR__, 2) . "/libs/respuestaJson.php");
     http_respuesta(HttpStatus::NOT_FOUND, [
         "mensaje" => "No se encontró la ruta solicitada"
     ]);

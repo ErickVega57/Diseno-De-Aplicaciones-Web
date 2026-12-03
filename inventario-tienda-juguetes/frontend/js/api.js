@@ -1,15 +1,25 @@
 const API_BASE = "../../backend/public/api";
 const RUTA_VERIFICAR_SESION = "../../backend/auth/verificarSesion.php";
 const RUTA_CERRAR_SESION = "../../backend/auth/logout.php";
+let tokenCSRF = null;
 
-async function hacerPeticionJson(url, metodo = "GET", cuerpo = null) {
+async function hacerPeticionJson(url, metodo = "GET", cuerpo = null, encabezadosAdicionales = {}) {
     const configuracion = {
         method: metodo,
         credentials: "same-origin",
         headers: {
-            "Accept": "application/json"
+            "Accept": "application/json",
+            ...encabezadosAdicionales
         }
     };
+
+    if (metodo !== "GET") {
+        if (typeof tokenCSRF !== "string") {
+            throw new Error("No se pudo validar la sesión para esta solicitud.");
+        }
+
+        configuracion.headers["X-CSRF-Token"] = tokenCSRF;
+    }
 
     if (cuerpo instanceof FormData) {
         configuracion.body = cuerpo;
@@ -25,11 +35,13 @@ async function hacerPeticionJson(url, metodo = "GET", cuerpo = null) {
         : null;
 
     if (!respuesta.ok) {
-        throw new Error(
+        const error = new Error(
             datos && datos.mensaje
                 ? datos.mensaje
                 : `La solicitud falló (${respuesta.status}).`
         );
+        error.status = respuesta.status;
+        throw error;
     }
 
     if (datos === null) {
@@ -51,11 +63,13 @@ async function hacerPeticionArchivo(url) {
             ? await respuesta.json()
             : null;
 
-        throw new Error(
+        const error = new Error(
             datos && datos.mensaje
                 ? datos.mensaje
                 : `La solicitud del archivo falló (${respuesta.status}).`
         );
+        error.status = respuesta.status;
+        throw error;
     }
 
     return respuesta.blob();
@@ -102,12 +116,6 @@ function eliminarProducto(id) {
 }
 
 function subirImagenProducto(id, archivo) {
-    console.info("[subirImagenProducto] archivo seleccionado:", {
-        id: id,
-        nombre: archivo.name,
-        tamano: archivo.size
-    });
-
     const formulario = new FormData();
     formulario.append("archivo", archivo);
 
@@ -130,7 +138,6 @@ async function crearProductoConImagen(producto, archivo) {
     const productoCreado = respuestaCreacion.producto;
 
     if (!archivo) {
-        console.warn("[crearProductoConImagen] no se recibió archivo; se guardó solo SinImagen.png");
         return productoCreado;
     }
 
@@ -176,22 +183,41 @@ function descargarLogs(formato) {
 }
 
 function iniciarSesion(email, contrasena) {
-    return hacerPeticionJson(
-        `${API_BASE}/login`,
-        "POST",
-        { email, contrasena }
-    );
+    return hacerPeticionJson(`${API_BASE}/login`)
+        .then((respuesta) => {
+            if (typeof respuesta.csrfToken !== "string") {
+                throw new Error("No se pudo preparar la solicitud de inicio de sesión.");
+            }
+
+            tokenCSRF = respuesta.csrfToken;
+            return hacerPeticionJson(
+                `${API_BASE}/login`,
+                "POST",
+                { email, contrasena }
+            );
+        });
 }
 
-function verificarSesion() {
-    return hacerPeticionJson(RUTA_VERIFICAR_SESION);
+async function verificarSesion() {
+    const respuesta = await hacerPeticionJson(RUTA_VERIFICAR_SESION);
+    tokenCSRF = respuesta.autenticado === true
+        ? respuesta.csrfToken
+        : null;
+    return respuesta;
 }
 
-function cerrarSesion() {
-    return hacerPeticionJson(
+async function cerrarSesion() {
+    const sesion = await verificarSesion();
+    if (sesion.autenticado !== true) {
+        return sesion;
+    }
+
+    const respuesta = await hacerPeticionJson(
         RUTA_CERRAR_SESION,
         "POST"
     );
+    tokenCSRF = null;
+    return respuesta;
 }
 
 window.apiInventario = Object.freeze({
