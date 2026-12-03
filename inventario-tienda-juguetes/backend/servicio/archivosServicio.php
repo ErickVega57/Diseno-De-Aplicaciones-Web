@@ -6,8 +6,8 @@ require_once(dirname(__DIR__) . "/config/conexion.php");
 require_once(dirname(__DIR__) . "/modelo/archivosModelo.php");
 
 // Utilidades
-include(dirname(__DIR__) . "/libs/respuestaJson.php");
-include(dirname(__DIR__) . "/libs/validaciones.php");
+require_once(dirname(__DIR__) . "/libs/respuestaJson.php");
+require_once(dirname(__DIR__) . "/libs/validaciones.php");
 
 
 function manejar_subir_imagen($parametros) {
@@ -148,30 +148,52 @@ function subir_imagen($parametros) {
         return;
     }
 
-    $directorio = obtener_directorio_imagenes();
-
-    // Eliminar imágenes previas asociadas a este ID de producto para no dejar duplicados
-    foreach (glob($directorio . '*.' . $id) as $archivoAnterior) {
-        if (is_file($archivoAnterior)) {
-            unlink($archivoAnterior);
-        }
+    $limite_tamano = 5 * 1024 * 1024;
+    if (
+        !isset($archivo["size"])
+        || $archivo["size"] <= 0
+        || $archivo["size"] > $limite_tamano
+        || !isset($archivo["tmp_name"])
+        || !is_uploaded_file($archivo["tmp_name"])
+    ) {
+        http_respuesta(HttpStatus::CLIENT_ERROR, [
+            "mensaje" => "La imagen debe ser válida y no superar 5 MB"
+        ]);
+        return;
     }
 
-    $nombre = basename(str_replace('\\', '/', $archivo["name"]));
-    $destino = $directorio . $nombre . '.' . $id;
-    error_log("[subir_imagen] guardando archivo: " . json_encode([
-        "id" => $id,
-        "nombre" => $nombre,
-        "destino" => $destino
-    ], JSON_UNESCAPED_UNICODE));
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $tipo_contenido = $finfo->file($archivo["tmp_name"]);
+    $extensiones_permitidas = [
+        "image/jpeg" => "jpg",
+        "image/png" => "png",
+        "image/webp" => "webp"
+    ];
+
+    if (!isset($extensiones_permitidas[$tipo_contenido])) {
+        http_respuesta(HttpStatus::CLIENT_ERROR, [
+            "mensaje" => "El archivo debe ser una imagen JPG, PNG o WEBP"
+        ]);
+        return;
+    }
+
+    $directorio = obtener_directorio_imagenes();
+
+    $nombre = "producto_" . $id . "_" . bin2hex(random_bytes(6))
+        . "." . $extensiones_permitidas[$tipo_contenido];
+    $destino = $directorio . $nombre . "." . $id;
 
     if (!move_uploaded_file($archivo["tmp_name"], $destino)) {
-        error_log("[subir_imagen] move_uploaded_file falló para id=" . $id);
         http_respuesta_server_error("No se pudo guardar la imagen");
         return;
     }
 
-    error_log("[subir_imagen] archivo guardado correctamente para id=" . $id);
+    foreach (glob($directorio . '*.' . $id) as $archivoAnterior) {
+        if ($archivoAnterior !== $destino && is_file($archivoAnterior)) {
+            unlink($archivoAnterior);
+        }
+    }
+
     http_respuesta(HttpStatus::OK, [
         "mensaje" => "Imagen subida correctamente",
         "id" => $id,

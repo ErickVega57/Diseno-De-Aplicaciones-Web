@@ -2,10 +2,30 @@
 
 require_once(dirname(__DIR__) . "/config/variables.php");
 require_once(dirname(__DIR__) . "/config/funciones.php");
-include(dirname(__DIR__) . "/servicio/archivosServicio.php");
+require_once(dirname(__DIR__) . "/libs/respuestaJson.php");
+require_once(dirname(__DIR__) . "/libs/validaciones.php");
+require_once(dirname(__DIR__) . "/auth/sesion.php");
 
+$metodo = $_SERVER["REQUEST_METHOD"] ?? "";
 
-$metodo = $_SERVER["REQUEST_METHOD"];
+if (!iniciar_sesion_segura()) {
+    http_respuesta_server_error("No se pudo iniciar la sesión");
+    exit;
+}
+
+if (!usuario_es_valido($_SESSION)) {
+    http_respuesta(HttpStatus::UNAUTHORIZED, [
+        "mensaje" => "Es necesario iniciar sesión"
+    ]);
+    exit;
+}
+
+if ($metodo !== "GET" && !validar_token_csrf()) {
+    http_respuesta(HttpStatus::FORBIDDEN, ["mensaje" => "La solicitud no es válida"]);
+    exit;
+}
+
+require_once(dirname(__DIR__) . "/servicio/archivosServicio.php");
 
 if (isset($variables_ruta)) {
     $segmentos = $variables_ruta;
