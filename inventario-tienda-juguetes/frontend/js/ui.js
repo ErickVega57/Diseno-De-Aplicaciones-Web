@@ -21,23 +21,15 @@ function crearCelda(texto) {
 
 function crearCeldaImagen(imagenProducto, nombreProducto) {
     const celda = document.createElement("td");
-    console.log("ANTES " + imagenProducto +".");
     if (
         imagenProducto.trim().length === 0
-        //|| !window.validacionesProducto.esUrlSegura(imagenProducto)
     ) {
-        console.log("no es URL de imagen segura " + imagenProducto +".");
         celda.textContent = "Sin imagen";
         return celda;
     }
 
-    //const imagen = document.createElement("img");
-    //imagen.src = imagenProducto;
-    //imagen.alt = `Imagen de ${nombreProducto}`;
-    //imagen.width = 80;
-    //imagen.height = 80;
     const div = document.createElement("div");
-    div.className = "contenedorImagenProducto"
+    div.className = "contenedorImagenProducto";
     const imagen = agregarImagenElemento(
         div,
         imagenProducto,
@@ -49,10 +41,6 @@ function crearCeldaImagen(imagenProducto, nombreProducto) {
         celda.textContent = "Sin imagen";
     });
 
-    //const imagen = celda.querySelectorAll("img");
-    //imagen.addEventListener("error", () => {
-        //celda.textContent = "Imagen no disponible";
-    //});
     celda.appendChild(div);
 
 
@@ -140,7 +128,7 @@ function rellenarFormularioProducto(elementos, producto) {
     elementos.inputPrecioProducto.value = String(producto.precioProducto);
     elementos.inputStockProducto.value = String(producto.stockProducto);
     elementos.inputCategoriaProducto.value = producto.categoriaProducto;
-    elementos.inputImagenProducto.value = producto.imagenProducto;
+    elementos.inputImagenProducto.value = "";
 }
 
 function limpiarFormularioProducto(elementos) {
