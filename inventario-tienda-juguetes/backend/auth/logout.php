@@ -16,6 +16,11 @@ if (!iniciar_sesion_segura()) {
     exit;
 }
 
+if (!validar_token_csrf()) {
+    http_respuesta(HttpStatus::FORBIDDEN, ["mensaje" => "La solicitud no es válida"]);
+    exit;
+}
+
 $_SESSION = [];
 $parametros_cookie = session_get_cookie_params();
 $cookie_eliminada = setcookie(session_name(), "", [

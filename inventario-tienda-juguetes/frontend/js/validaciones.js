@@ -38,8 +38,8 @@ function validarProducto(producto) {
         errores.push("El nombre del producto es demasiado largo.");
     }
 
-    if (!Number.isFinite(producto.precioProducto) || producto.precioProducto <= 0) {
-        errores.push("El precio debe ser un numero mayor que cero.");
+    if (!Number.isFinite(producto.precioProducto) || producto.precioProducto < 0.5) {
+        errores.push("El precio debe ser igual o mayor a $0.50.");
     }
 
     if (!Number.isInteger(producto.stockProducto) || producto.stockProducto < 0) {

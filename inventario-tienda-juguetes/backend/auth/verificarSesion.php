@@ -1,5 +1,6 @@
 <?php
 header("Content-Type: application/json; charset=utf-8");
+header("Cache-Control: no-store");
 
 require_once(dirname(__DIR__) . "/libs/respuestaJson.php");
 require_once(dirname(__DIR__) . "/libs/validaciones.php");
@@ -18,6 +19,7 @@ if (!iniciar_sesion_segura()) {
 }
 
 http_respuesta(HttpStatus::OK, [
-    "autenticado" => usuario_es_valido($_SESSION)
+    "autenticado" => usuario_es_valido($_SESSION),
+    "csrfToken" => usuario_es_valido($_SESSION) ? obtener_token_csrf() : null
 ]);
 ?>

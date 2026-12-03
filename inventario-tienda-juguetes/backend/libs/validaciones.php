@@ -28,7 +28,13 @@ function string_es_float($entrada){
 }
 
 function nombre_valido($nombre){
-    return !($nombre === "");
+    if (!is_string($nombre) || trim($nombre) === "") {
+        return false;
+    }
+
+    $longitud = preg_match_all('/./us', $nombre);
+
+    return $longitud !== false && $longitud <= 150;
 }
 
 function categoria_valida($categoria){
@@ -71,14 +77,19 @@ function precio_valido($precio){
 }
 
 function imagen_valida($imagen){
-    if (!is_string($imagen)) {
+    if (
+        !is_string($imagen)
+        || strlen($imagen) > 255
+        || basename($imagen) !== $imagen
+    ) {
         return false;
     }
 
     $sufijos = [
         '.png',
         '.jpeg',
-        '.jpg'
+        '.jpg',
+        '.webp'
     ];
 
     foreach ($sufijos as $sufijo) {
